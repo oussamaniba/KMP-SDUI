@@ -1,15 +1,12 @@
 package io.github.numq.blueprint.example.client
 
+import io.github.numq.blueprint.chain.BlueprintChain
 import io.github.numq.blueprint.chain.ChainError
 import io.github.numq.blueprint.chain.ChainEvent
 import io.github.numq.blueprint.runtime.action.Effect
 import io.github.numq.blueprint.runtime.action.Intent
 import io.github.numq.blueprint.runtime.action.Resolution
 import io.github.numq.blueprint.runtime.effect.SideEffect
-import io.github.numq.blueprint.runtime.fp.Either
-import io.github.numq.blueprint.runtime.fp.foldEither
-import io.github.numq.blueprint.runtime.fp.left
-import io.github.numq.blueprint.runtime.fp.right
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.request.*
@@ -20,13 +17,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.protobuf.ProtoBuf
+import kotlin.coroutines.cancellation.CancellationException
 
 class ApplicationStore(private val scope: CoroutineScope, private val client: HttpClient) {
-    @OptIn(ExperimentalSerializationApi::class)
-    private val protoBuf = ProtoBuf
-
     private val _state = MutableStateFlow(ApplicationState())
 
     val state = _state.asStateFlow()
@@ -55,23 +48,28 @@ class ApplicationStore(private val scope: CoroutineScope, private val client: Ht
         }
 
         _state.update { currentState ->
-            when (val result =
-                events.foldEither(initial = currentState.chain) { chain, event -> chain.reduce(event) }) {
+            var reductionResult: Result<BlueprintChain> = Result.success(currentState.chain)
 
-                is Either.Left -> {
-                    val errorMessage = when (val error = result.value) {
-                        is ChainError.HashMismatch -> "Security Alert: Hash Mismatch (Expected ${error.expected})"
+            for (event in events) {
+                val currentChain = reductionResult.getOrNull() ?: break
+                reductionResult = currentChain.reduce(event)
+            }
 
-                        is ChainError.SignatureVerificationFailed -> "Security Alert: Invalid Server Signature"
+            reductionResult.fold(onSuccess = { newChain ->
+                currentState.copy(chain = newChain, isLoading = false)
+            }, onFailure = { error ->
+                val errorMessage = when (error) {
+                    is ChainError.HashMismatch -> "Security Alert: Hash Mismatch (Expected ${error.expected})"
 
-                        is ChainError.CannotPopEmptyChain -> "Navigation Error: Cannot go back further"
-                    }
+                    is ChainError.SignatureVerificationFailed -> "Security Alert: Invalid Server Signature"
 
-                    currentState.copy(error = errorMessage, isLoading = false)
+                    is ChainError.CannotPopEmptyChain -> "Navigation Error: Cannot go back further"
+
+                    else -> error.message ?: "Unknown reduction error"
                 }
 
-                is Either.Right -> currentState.copy(chain = result.value, isLoading = false)
-            }
+                currentState.copy(error = errorMessage, isLoading = false)
+            })
         }
     }
 
@@ -95,43 +93,38 @@ class ApplicationStore(private val scope: CoroutineScope, private val client: Ht
         }
     }
 
-    @OptIn(ExperimentalSerializationApi::class)
-    private suspend fun executeNetworkCall(intent: Intent): Either<String, Resolution> = try {
-        val intentBytes = protoBuf.encodeToByteArray(Intent.serializer(), intent)
-
+    private suspend fun executeNetworkCall(intent: Intent): Result<Resolution> = try {
         val response = client.post("http://localhost:8080/action") {
             contentType(ContentType.Application.ProtoBuf)
-            setBody(intentBytes)
+            setBody(intent)
         }
 
         if (response.status.isSuccess()) {
-            response.body<Resolution>().right()
+            Result.success(response.body<Resolution>())
         } else {
-            "Action Error ${response.status.value}: ${response.bodyAsText()}".left()
+            Result.failure(IllegalStateException("Action Error ${response.status.value}: ${response.bodyAsText()}"))
         }
+    } catch (c: CancellationException) {
+        throw c
     } catch (e: Exception) {
-        "Network error: ${e.message}".left()
+        Result.failure(e)
     }
 
     fun dispatch(intent: Intent) {
         scope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
 
-            when (val result = executeNetworkCall(intent)) {
-                is Either.Left -> {
-                    _state.update { it.copy(error = result.value, isLoading = false) }
+            executeNetworkCall(intent).fold(onSuccess = { resolution ->
+                updateState(resolution)
 
-                    println("Server/Network action error: ${result.value}")
-                }
+                extractSideEffects(resolution).forEach { effect -> interpret(effect) }
+            }, onFailure = { error ->
+                val errorMessage = error.message ?: "Unknown network error"
 
-                is Either.Right -> {
-                    val resolution = result.value
+                _state.update { it.copy(error = errorMessage, isLoading = false) }
 
-                    updateState(resolution)
-
-                    extractSideEffects(resolution).forEach { effect -> interpret(effect) }
-                }
-            }
+                println("Server/Network action error: $errorMessage")
+            })
         }
     }
 }

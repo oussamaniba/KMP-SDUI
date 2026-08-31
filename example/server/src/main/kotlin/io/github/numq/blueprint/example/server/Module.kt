@@ -95,9 +95,7 @@ fun Application.module() {
 
                         val deltaBlock = CryptoUtils.createDeltaBlock(currentHash, patches)
 
-                        SessionManager.popHash(sessionId)
-
-                        SessionManager.pushHash(sessionId, deltaBlock.newHash)
+                        SessionManager.replaceCurrentHash(sessionId, deltaBlock.newHash)
 
                         Resolution(
                             deltaBlocks = listOf(deltaBlock),

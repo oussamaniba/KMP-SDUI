@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "io.github.numq.blueprint.example"
-version = "1.0.0"
+version = "1.1.0"
 
 application {
     mainClass = "io.github.numq.blueprint.example.ApplicationKt"

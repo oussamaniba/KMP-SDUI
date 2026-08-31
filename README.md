@@ -429,18 +429,23 @@ class ApplicationStore(private val scope: CoroutineScope) {
             }
         }
 
-        // 2. Pure functional state reduction with Monadic fold (Either fail-fast)
+        // 2. Pure functional state reduction with Result fail-fast
         _state.update { currentState ->
-            when (val result = events.foldEither(currentState.chain) { chain, event -> chain.reduce(event) }) {
-                is Either.Left -> {
-                    // Handle cryptographic or navigation errors safely
-                    currentState.copy(error = "Security/Chain Error: ${result.value}", isLoading = false)
-                }
-                is Either.Right -> {
-                    // Update state with the successfully verified chain
-                    currentState.copy(chain = result.value, isLoading = false)
-                }
+          var reductionResult: Result<BlueprintChain> = Result.success(currentState.chain)
+  
+          for (event in events) {
+            val currentChain = reductionResult.getOrNull() ?: break
+            reductionResult = currentChain.reduce(event)
+          }
+  
+          reductionResult.fold(
+            onSuccess = { newChain ->
+              currentState.copy(chain = newChain, isLoading = false)
+            },
+            onFailure = { error ->
+              currentState.copy(error = "Security/Chain Error: ${error.message}", isLoading = false)
             }
+          )
         }
     }
 }
@@ -530,16 +535,16 @@ example/
 
 ```kotlin
 // Runtime models (shared across server and client)
-implementation("io.github.numq.blueprint:runtime:1.0.0")
+implementation("io.github.numq.blueprint:runtime:1.1.0")
 
 // DSL for building blueprints (server-side)
-implementation("io.github.numq.blueprint:dsl:1.0.0")
+implementation("io.github.numq.blueprint:dsl:1.1.0")
 
 // Compose renderer (client-side)
-implementation("io.github.numq.blueprint:renderer-compose:1.0.0")
+implementation("io.github.numq.blueprint:renderer-compose:1.1.0")
 
 // Cryptographic chain (client-side)
-implementation("io.github.numq.blueprint:chain:1.0.0")
+implementation("io.github.numq.blueprint:chain:1.1.0")
 ```
 
 **Minimal example:**

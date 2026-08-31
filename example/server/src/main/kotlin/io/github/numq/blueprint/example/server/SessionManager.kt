@@ -11,6 +11,16 @@ object SessionManager {
         stack.add(hash)
     }
 
+    fun replaceCurrentHash(sessionId: String, newHash: String) {
+        val stack = store[sessionId] ?: return
+
+        when {
+            stack.isNotEmpty() -> stack[stack.lastIndex] = newHash
+
+            else -> stack.add(newHash)
+        }
+    }
+
     fun popHash(sessionId: String): String? {
         val stack = store[sessionId] ?: return null
 

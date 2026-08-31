@@ -1,10 +1,7 @@
+// file: library/chain/src/commonMain/kotlin/io/github/numq/blueprint/chain/BlueprintChain.kt
 package io.github.numq.blueprint.chain
 
 import io.github.numq.blueprint.runtime.Blueprint
-import io.github.numq.blueprint.runtime.fp.Either
-import io.github.numq.blueprint.runtime.fp.foldEither
-import io.github.numq.blueprint.runtime.fp.left
-import io.github.numq.blueprint.runtime.fp.right
 
 /**
  * Immutable state container managing navigation history stack and cryptographic integrity verification
@@ -31,39 +28,45 @@ data class BlueprintChain(
     /** The current active screen at the top of the stack, or `null` if empty. */
     val current: Blueprint? get() = links.lastOrNull()
 
-    /** `true` if there are enough screens in the stack to perform a back ([POP]) operation. */
+    /** `true` if there are enough screens in the stack to perform a back ([Action.POP]) operation. */
     val canPop: Boolean get() = links.size > 1
 
     /** Number of screens currently in the stack. */
     val size: Int get() = links.size
 
     /**
-     * Applies a [ChainEvent] to produce a new state of [BlueprintChain], or returns a [ChainError] if validation fails.
+     * Applies a [ChainEvent] to produce a new state of [BlueprintChain], or returns a [Result.failure] with [ChainError] if validation fails.
      *
      * @param event navigation or state patch event to reduce.
-     * @return updated [BlueprintChain] on success, or [ChainError] on failure.
+     * @return [Result] containing updated [BlueprintChain] on success, or [ChainError] on failure.
      */
-    fun reduce(event: ChainEvent): Either<ChainError, BlueprintChain> = when (event) {
+    fun reduce(event: ChainEvent): Result<BlueprintChain> = when (event) {
         is ChainEvent.Push -> when {
             strictMode && links.isNotEmpty() -> when (val currentHash = current?.hash) {
-                event.blueprint.previousHash -> copy(links = links + event.blueprint, lastAction = Action.PUSH).right()
+                event.blueprint.previousHash -> Result.success(
+                    copy(links = links + event.blueprint, lastAction = Action.PUSH)
+                )
 
-                else -> ChainError.HashMismatch(
-                    expected = currentHash ?: "null", actual = event.blueprint.previousHash
-                ).left()
+                else -> Result.failure(
+                    ChainError.HashMismatch(
+                        expected = currentHash ?: "null", actual = event.blueprint.previousHash
+                    )
+                )
             }
 
-            else -> copy(links = links + event.blueprint, lastAction = Action.PUSH).right()
+            else -> Result.success(copy(links = links + event.blueprint, lastAction = Action.PUSH))
         }
 
         is ChainEvent.Pop -> when {
-            canPop -> copy(links = links.dropLast(1), lastAction = Action.POP).right()
+            canPop -> Result.success(copy(links = links.dropLast(1), lastAction = Action.POP))
 
-            else -> ChainError.CannotPopEmptyChain.left()
+            else -> Result.failure(ChainError.CannotPopEmptyChain())
         }
 
         is ChainEvent.Replace -> when {
-            links.isEmpty() -> copy(links = listOf(event.blueprint), lastAction = Action.REPLACE).right()
+            links.isEmpty() -> Result.success(
+                copy(links = listOf(event.blueprint), lastAction = Action.REPLACE)
+            )
 
             else -> {
                 val targetPreviousHash = when {
@@ -73,42 +76,62 @@ data class BlueprintChain(
                 }
 
                 when {
-                    strictMode && targetPreviousHash != null && event.blueprint.previousHash != targetPreviousHash -> ChainError.HashMismatch(
-                        expected = targetPreviousHash, actual = event.blueprint.previousHash
-                    ).left()
+                    strictMode && targetPreviousHash != null && event.blueprint.previousHash != targetPreviousHash -> {
+                        Result.failure(
+                            ChainError.HashMismatch(
+                                expected = targetPreviousHash, actual = event.blueprint.previousHash
+                            )
+                        )
+                    }
 
-                    else -> copy(links = links.dropLast(1) + event.blueprint, lastAction = Action.REPLACE).right()
+                    else -> Result.success(
+                        copy(links = links.dropLast(1) + event.blueprint, lastAction = Action.REPLACE)
+                    )
                 }
             }
         }
 
         is ChainEvent.ApplyDeltas -> when {
-            links.isEmpty() || event.blocks.isEmpty() -> right()
+            links.isEmpty() || event.blocks.isEmpty() -> Result.success(this)
 
-            else -> event.blocks.foldEither(initial = this) { currentChain, block ->
-                val currentBlueprint = currentChain.current ?: return@foldEither currentChain.right()
+            else -> {
+                var currentChain = this
 
-                when {
-                    strictMode && currentBlueprint.hash != block.previousHash -> ChainError.HashMismatch(
-                        expected = currentBlueprint.hash, actual = block.previousHash
-                    ).left()
+                for (block in event.blocks) {
+                    val currentBlueprint = currentChain.current ?: return Result.success(currentChain)
 
-                    strictMode && verifier != null && !verifier.verify(
-                        payload = block.newHash, signatureBase64 = block.signature
-                    ) -> ChainError.SignatureVerificationFailed(blockHash = block.newHash).left()
+                    when {
+                        strictMode && currentBlueprint.hash != block.previousHash -> {
+                            return Result.failure(
+                                ChainError.HashMismatch(
+                                    expected = currentBlueprint.hash, actual = block.previousHash
+                                )
+                            )
+                        }
 
-                    else -> {
-                        val updatedBlueprint = currentBlueprint.copy(
-                            state = currentBlueprint.state + block.patches, hash = block.newHash
-                        )
+                        strictMode && verifier != null && !verifier.verify(
+                            payload = block.newHash, signatureBase64 = block.signature
+                        ) -> {
+                            return Result.failure(
+                                ChainError.SignatureVerificationFailed(blockHash = block.newHash)
+                            )
+                        }
 
-                        val newLinks = currentChain.links.toMutableList()
+                        else -> {
+                            val updatedBlueprint = currentBlueprint.copy(
+                                state = currentBlueprint.state + block.patches, hash = block.newHash
+                            )
 
-                        newLinks[newLinks.lastIndex] = updatedBlueprint
+                            val newLinks = currentChain.links.toMutableList()
 
-                        currentChain.copy(links = newLinks, lastAction = Action.IDLE).right()
+                            newLinks[newLinks.lastIndex] = updatedBlueprint
+
+                            currentChain = currentChain.copy(links = newLinks, lastAction = Action.IDLE)
+                        }
                     }
                 }
+
+                Result.success(currentChain)
             }
         }
     }

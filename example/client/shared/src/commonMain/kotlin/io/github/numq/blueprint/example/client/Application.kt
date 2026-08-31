@@ -21,7 +21,7 @@ fun Application() {
 
     val client = rememberApplicationClient()
 
-    val store = remember { ApplicationStore(scope, client) }
+    val store = remember(scope, client) { ApplicationStore(scope, client) }
 
     val state by store.state.collectAsState()
 

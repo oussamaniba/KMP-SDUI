@@ -1,12 +1,11 @@
 package io.github.numq.blueprint.runtime.type
 
-import io.github.numq.blueprint.runtime.fp.Either
-import io.github.numq.blueprint.runtime.fp.left
-import io.github.numq.blueprint.runtime.fp.right
+private fun DynamicString.resolveSafe(state: Map<String, String>): Result<String> = when (this) {
+    is DynamicString.Literal -> Result.success(value)
 
-private fun DynamicString.resolveSafe(state: Map<String, String>): Either<ResolveError, String> = when (this) {
-    is DynamicString.Literal -> value.right()
-    is DynamicString.StateKey -> state[key]?.right() ?: ResolveError.MissingKey(key).left()
+    is DynamicString.StateKey -> state[key]?.let { value ->
+        Result.success(value)
+    } ?: Result.failure(ResolveError.MissingKey(key))
 }
 
 /**
@@ -16,4 +15,4 @@ private fun DynamicString.resolveSafe(state: Map<String, String>): Either<Resolv
  * @param state dynamic screen state map.
  * @return resolved string value.
  */
-fun DynamicString.resolve(state: Map<String, String>): String = resolveSafe(state).getOrElse { "" }
+fun DynamicString.resolve(state: Map<String, String>): String = resolveSafe(state).getOrDefault("")

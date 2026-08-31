@@ -1,17 +1,19 @@
 package io.github.numq.blueprint.runtime.type
 
-import io.github.numq.blueprint.runtime.fp.Either
-import io.github.numq.blueprint.runtime.fp.left
-import io.github.numq.blueprint.runtime.fp.right
-
-private fun DynamicBool.resolveSafe(state: Map<String, String>): Either<ResolveError, Boolean> = when (this) {
-    is DynamicBool.Literal -> value.right()
+private fun DynamicBool.resolveSafe(state: Map<String, String>): Result<Boolean> = when (this) {
+    is DynamicBool.Literal -> Result.success(value)
 
     is DynamicBool.StateKey -> {
-        val value = state[key] ?: return ResolveError.MissingKey(key).left()
+        val value = state[key] ?: return Result.failure(ResolveError.MissingKey(key))
 
-        value.toBooleanStrictOrNull()?.right() ?: ResolveError.ParseFailed(key, value, "Boolean").left()
+        value.toBooleanStrictOrNull()?.let { value ->
+            Result.success(value)
+        } ?: Result.failure(
+            ResolveError.ParseFailed(
+                key, value, "Boolean"
+            )
+        )
     }
 }
 
-fun DynamicBool.resolve(state: Map<String, String>) = resolveSafe(state).getOrElse { false }
+fun DynamicBool.resolve(state: Map<String, String>): Boolean = resolveSafe(state).getOrDefault(false)

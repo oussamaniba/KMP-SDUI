@@ -34,7 +34,7 @@ object CryptoUtils {
     }
 
     fun hashBlueprint(blueprint: Blueprint): String {
-        val cleanBlueprint = blueprint.copy(hash = "", previousHash = "")
+        val cleanBlueprint = blueprint.copy(hash = "", previousHash = null)
 
         val payloadBytes = protoBuf.encodeToByteArray(Blueprint.serializer(), cleanBlueprint)
 

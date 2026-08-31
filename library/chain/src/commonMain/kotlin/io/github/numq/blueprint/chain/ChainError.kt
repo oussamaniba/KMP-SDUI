@@ -1,9 +1,17 @@
 package io.github.numq.blueprint.chain
 
-sealed interface ChainError {
-    data class HashMismatch(val expected: String, val actual: String?) : ChainError
+sealed class ChainError(message: String) : RuntimeException(message) {
+    data class HashMismatch(
+        val expected: String, val actual: String?
+    ) : ChainError("Hash mismatch: expected '$expected', actual '$actual'")
 
-    data class SignatureVerificationFailed(val blockHash: String) : ChainError
+    data class SignatureVerificationFailed(
+        val blockHash: String
+    ) : ChainError("Signature verification failed for block hash: '$blockHash'")
 
-    data object CannotPopEmptyChain : ChainError
+    class CannotPopEmptyChain : ChainError("Cannot pop an empty or single-screen chain stack") {
+        override fun equals(other: Any?) = other is CannotPopEmptyChain
+
+        override fun hashCode() = this::class.hashCode()
+    }
 }
