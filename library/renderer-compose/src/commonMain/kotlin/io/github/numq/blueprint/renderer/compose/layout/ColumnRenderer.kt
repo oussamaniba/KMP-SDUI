@@ -10,8 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.numq.blueprint.renderer.BlueprintRenderer
 import io.github.numq.blueprint.renderer.ComponentRenderer
+import io.github.numq.blueprint.renderer.compose.applyNodeModifiers
 import io.github.numq.blueprint.renderer.compose.extractWeight
-import io.github.numq.blueprint.renderer.compose.toComposeModifier
 import io.github.numq.blueprint.runtime.BlueprintNode
 import io.github.numq.blueprint.runtime.component.LayoutPayload
 
@@ -19,7 +19,7 @@ object ColumnRenderer : ComponentRenderer<LayoutPayload.Column> {
     @Composable
     override fun render(node: BlueprintNode, payload: LayoutPayload.Column, renderer: BlueprintRenderer) {
         Column(
-            modifier = node.modifiers.toComposeModifier(),
+            modifier = Modifier.applyNodeModifiers(node.modifiers),
             verticalArrangement = payload.verticalArrangement.toVertical(),
             horizontalAlignment = payload.horizontalAlignment.toHorizontal()
         ) {
@@ -31,7 +31,7 @@ object ColumnRenderer : ComponentRenderer<LayoutPayload.Column> {
                         renderer.render(child)
                     }
 
-                    if (index < node.children.lastIndex) {
+                    if (payload.spacing > 0f && index < node.children.lastIndex) {
                         Spacer(modifier = Modifier.height(payload.spacing.dp))
                     }
                 }

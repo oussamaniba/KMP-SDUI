@@ -1,9 +1,10 @@
 package io.github.numq.blueprint.renderer.compose.material
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import io.github.numq.blueprint.renderer.BlueprintRenderer
 import io.github.numq.blueprint.renderer.ComponentRenderer
-import io.github.numq.blueprint.renderer.compose.toComposeModifier
+import io.github.numq.blueprint.renderer.compose.applyNodeModifiers
 import io.github.numq.blueprint.renderer.local.LocalBlueprintState
 import io.github.numq.blueprint.renderer.local.LocalImageProvider
 import io.github.numq.blueprint.runtime.BlueprintNode
@@ -19,6 +20,6 @@ object ImageRenderer : ComponentRenderer<MaterialPayload.Image> {
 
         val url = payload.url.resolve(state)
 
-        imageProvider(url, payload.contentDescription, node.modifiers.toComposeModifier())
+        imageProvider(url, payload.contentDescription, Modifier.applyNodeModifiers(node.modifiers))
     }
 }

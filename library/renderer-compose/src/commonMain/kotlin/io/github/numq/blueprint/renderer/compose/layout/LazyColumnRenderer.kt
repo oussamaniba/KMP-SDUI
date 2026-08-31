@@ -7,10 +7,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.numq.blueprint.renderer.BlueprintRenderer
 import io.github.numq.blueprint.renderer.ComponentRenderer
-import io.github.numq.blueprint.renderer.compose.toComposeModifier
+import io.github.numq.blueprint.renderer.compose.applyNodeModifiers
 import io.github.numq.blueprint.renderer.local.LocalIntentHandler
 import io.github.numq.blueprint.runtime.BlueprintNode
 import io.github.numq.blueprint.runtime.action.Intent
@@ -51,7 +52,7 @@ object LazyColumnRenderer : ComponentRenderer<LayoutPayload.LazyColumn> {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(payload.contentPadding.dp),
-            modifier = node.modifiers.toComposeModifier(),
+            modifier = Modifier.applyNodeModifiers(node.modifiers),
             verticalArrangement = payload.verticalArrangement.toVertical(),
             horizontalAlignment = payload.horizontalAlignment.toHorizontal()
         ) {

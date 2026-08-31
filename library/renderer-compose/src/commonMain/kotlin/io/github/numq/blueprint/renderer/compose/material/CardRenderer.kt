@@ -3,19 +3,18 @@ package io.github.numq.blueprint.renderer.compose.material
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.Card
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import io.github.numq.blueprint.renderer.BlueprintRenderer
 import io.github.numq.blueprint.renderer.ComponentRenderer
-import io.github.numq.blueprint.renderer.compose.toComposeModifier
+import io.github.numq.blueprint.renderer.compose.applyNodeModifiers
 import io.github.numq.blueprint.renderer.local.LocalIntentHandler
 import io.github.numq.blueprint.runtime.BlueprintNode
 import io.github.numq.blueprint.runtime.action.Intent
 import io.github.numq.blueprint.runtime.component.MaterialPayload
 import io.github.numq.blueprint.runtime.component.material.CardVariant
 
-@OptIn(ExperimentalMaterial3Api::class)
 object CardRenderer : ComponentRenderer<MaterialPayload.Card> {
     private const val INTENT_TYPE = "CARD_CLICK"
 
@@ -23,7 +22,7 @@ object CardRenderer : ComponentRenderer<MaterialPayload.Card> {
     override fun render(node: BlueprintNode, payload: MaterialPayload.Card, renderer: BlueprintRenderer) {
         val intentHandler = LocalIntentHandler.current
 
-        val modifier = node.modifiers.toComposeModifier()
+        val modifier = Modifier.applyNodeModifiers(node.modifiers)
 
         val onClick = {
             payload.onClickIntentId?.let { id ->

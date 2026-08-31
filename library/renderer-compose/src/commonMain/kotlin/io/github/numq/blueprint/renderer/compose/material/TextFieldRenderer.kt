@@ -3,9 +3,10 @@ package io.github.numq.blueprint.renderer.compose.material
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import io.github.numq.blueprint.renderer.BlueprintRenderer
 import io.github.numq.blueprint.renderer.ComponentRenderer
-import io.github.numq.blueprint.renderer.compose.toComposeModifier
+import io.github.numq.blueprint.renderer.compose.applyNodeModifiers
 import io.github.numq.blueprint.renderer.local.LocalBlueprintState
 import io.github.numq.blueprint.renderer.local.LocalIntentHandler
 import io.github.numq.blueprint.runtime.BlueprintNode
@@ -48,12 +49,17 @@ object TextFieldRenderer : ComponentRenderer<MaterialPayload.TextField> {
             }
         }
 
-        OutlinedTextField(value = localValue, onValueChange = { newValue ->
-            localValue = newValue
-        }, enabled = payload.enabled.resolve(state), modifier = node.modifiers.toComposeModifier(), placeholder = {
-            payload.placeholder?.let { placeholder ->
-                Text(placeholder.resolve(state))
-            }
-        })
+        OutlinedTextField(
+            value = localValue,
+            onValueChange = { newValue ->
+                localValue = newValue
+            },
+            enabled = payload.enabled.resolve(state),
+            modifier = Modifier.applyNodeModifiers(node.modifiers),
+            placeholder = {
+                payload.placeholder?.let { placeholder ->
+                    Text(placeholder.resolve(state))
+                }
+            })
     }
 }

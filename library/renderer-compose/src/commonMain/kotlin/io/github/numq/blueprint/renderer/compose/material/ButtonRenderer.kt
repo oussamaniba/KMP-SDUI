@@ -3,9 +3,10 @@ package io.github.numq.blueprint.renderer.compose.material
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import io.github.numq.blueprint.renderer.BlueprintRenderer
 import io.github.numq.blueprint.renderer.ComponentRenderer
-import io.github.numq.blueprint.renderer.compose.toComposeModifier
+import io.github.numq.blueprint.renderer.compose.applyNodeModifiers
 import io.github.numq.blueprint.renderer.local.LocalBlueprintState
 import io.github.numq.blueprint.renderer.local.LocalIntentHandler
 import io.github.numq.blueprint.runtime.BlueprintNode
@@ -31,7 +32,7 @@ object ButtonRenderer : ComponentRenderer<MaterialPayload.Button> {
 
         val enabled = payload.enabled.resolve(state)
 
-        val modifier = node.modifiers.toComposeModifier()
+        val modifier = Modifier.applyNodeModifiers(node.modifiers)
 
         val content: @Composable RowScope.() -> Unit = {
             Text(text = payload.text.resolve(state))

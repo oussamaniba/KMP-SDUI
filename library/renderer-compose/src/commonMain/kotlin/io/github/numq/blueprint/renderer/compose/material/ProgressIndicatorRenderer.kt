@@ -4,9 +4,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import io.github.numq.blueprint.renderer.BlueprintRenderer
 import io.github.numq.blueprint.renderer.ComponentRenderer
-import io.github.numq.blueprint.renderer.compose.toComposeModifier
+import io.github.numq.blueprint.renderer.compose.applyNodeModifiers
 import io.github.numq.blueprint.renderer.local.LocalBlueprintState
 import io.github.numq.blueprint.runtime.BlueprintNode
 import io.github.numq.blueprint.runtime.component.MaterialPayload
@@ -17,7 +18,7 @@ object ProgressIndicatorRenderer : ComponentRenderer<MaterialPayload.ProgressInd
     override fun render(node: BlueprintNode, payload: MaterialPayload.ProgressIndicator, renderer: BlueprintRenderer) {
         val state = LocalBlueprintState.current
 
-        val modifier = node.modifiers.toComposeModifier()
+        val modifier = Modifier.applyNodeModifiers(node.modifiers)
 
         val progress = payload.progress?.resolve(state)
 
