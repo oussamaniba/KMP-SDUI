@@ -11,7 +11,7 @@ plugins {
 }
 
 allprojects {
-    group = "io.github.numq"
+    group = "io.github.numq.blueprint"
     version = System.getenv("GITHUB_REF")?.removePrefix("refs/tags/v") ?: providers.gradleProperty("version")
         .getOrElse("0.0.0")
 }

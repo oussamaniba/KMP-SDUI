@@ -535,16 +535,16 @@ example/
 
 ```kotlin
 // Runtime models (shared across server and client)
-implementation("io.github.numq.blueprint:runtime:1.1.0")
+implementation("io.github.numq.blueprint:runtime:1.1.1")
 
 // DSL for building blueprints (server-side)
-implementation("io.github.numq.blueprint:dsl:1.1.0")
+implementation("io.github.numq.blueprint:dsl:1.1.1")
 
 // Compose renderer (client-side)
-implementation("io.github.numq.blueprint:renderer-compose:1.1.0")
+implementation("io.github.numq.blueprint:renderer-compose:1.1.1")
 
 // Cryptographic chain (client-side)
-implementation("io.github.numq.blueprint:chain:1.1.0")
+implementation("io.github.numq.blueprint:chain:1.1.1")
 ```
 
 **Minimal example:**
